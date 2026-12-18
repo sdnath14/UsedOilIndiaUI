@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 
-type IconName = 'menu' | 'bell' | 'building' | 'shop' | 'search' | 'sliders' | 'layers' | 'hourglass' | 'person' | 'check' | 'calendar' | 'chevron' | 'pin' | 'clock' | 'arrow' | 'customers' | 'clipboard' | 'home' | 'wallet' | 'chart' | 'close' | 'eye' | 'cancel' | 'dots' | 'back' | 'phone' | 'coins' | 'copy'
+type IconName = 'menu' | 'bell' | 'building' | 'shop' | 'search' | 'sliders' | 'layers' | 'hourglass' | 'person' | 'check' | 'calendar' | 'chevron' | 'pin' | 'clock' | 'arrow' | 'customers' | 'clipboard' | 'home' | 'wallet' | 'chart' | 'close' | 'eye' | 'cancel' | 'dots' | 'back' | 'phone' | 'coins' | 'copy' | 'edit' | 'cash' | 'bank' | 'mobile' | 'right'
 type JobStatus = 'Pending' | 'Assigned' | 'Picked up'
 type Category = 'Retail' | 'Corporate'
 type StatusFilter = 'All' | JobStatus
@@ -66,6 +66,11 @@ function Icon({ name, size = 24, className = '' }: { name: IconName; size?: numb
     phone: <path d="M7 3 4 6c-2 2 1 10 7 16s14 9 16 7l3-3-8-7-4 4c-4-2-7-5-9-9l4-4-6-7Z" />,
     coins: <><ellipse cx="11" cy="24" rx="8" ry="4"/><path d="M3 19v5m16-5v5M3 19c0-2 4-4 8-4s8 2 8 4"/><ellipse cx="21" cy="8" rx="8" ry="4"/><path d="M13 8v10m16-10v10c0 2-4 4-8 4"/></>,
     copy: <><rect x="10" y="4" width="18" height="21" rx="2"/><path d="M22 25v3H6a2 2 0 0 1-2-2V9h6"/></>,
+    edit: <><path d="m5 23 18-18 5 5-18 18-6 1 1-6ZM20 8l5 5"/></>,
+    cash: <><rect x="3" y="7" width="26" height="18" rx="2"/><circle cx="16" cy="16" r="4"/><path d="M3 12c4 0 5-1 5-5m21 5c-4 0-5-1-5-5M3 20c4 0 5 1 5 5m21-5c-4 0-5 1-5 5"/></>,
+    bank: <><path d="m2 12 14-9 14 9H2ZM5 15v11m7-11v11m8-11v11m7-11v11M2 29h28M3 26h26"/></>,
+    mobile: <><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M8 25h16"/><circle cx="16" cy="27" r=".7" fill="currentColor"/></>,
+    right: <path d="m11 4 12 12-12 12" />,
   }
   return <svg {...common}>{paths[name]}</svg>
 }
@@ -132,8 +137,42 @@ function PaymentDetail({ payment, onNotice }: { payment: Payment; onNotice: (mes
   </section></main>
 }
 
+function DashboardPage({ onOpenPayments }: { onOpenPayments: () => void }) {
+  const [period, setPeriod] = useState<'This month' | 'Last month' | 'This year'>('This month')
+  const [periodOpen, setPeriodOpen] = useState(false)
+  const [profileName, setProfileName] = useState('Admin')
+  const [draftName, setDraftName] = useState('Admin')
+  const [editingProfile, setEditingProfile] = useState(false)
+  const totalsByPeriod = { 'This month': { amount: '₹1,25,000', count: 24 }, 'Last month': { amount: '₹98,000', count: 19 }, 'This year': { amount: '₹9,80,000', count: 186 } }
+  const methods = [
+    { name: 'Cash', count: 8, amount: '₹40,000', icon: 'cash' as const },
+    { name: 'NEFT', count: 6, amount: '₹55,000', icon: 'bank' as const },
+    { name: 'UPI', count: 10, amount: '₹30,000', icon: 'mobile' as const },
+  ]
+  const recent = [
+    { initials: 'RK', name: 'Rajesh Kumar', meta: 'UPI · 14 Dec', amount: '₹3,000', status: 'Pending' },
+    { initials: 'AS', name: 'Amit Shah', meta: 'NEFT · 13 Dec', amount: '₹10,000', status: 'Paid' },
+    { initials: 'SD', name: 'Suman Das', meta: 'Cash · 12 Dec', amount: '₹5,000', status: 'Paid' },
+  ]
+
+  return <main className="dashboard-main">
+    <section className="profile-card"><div className="profile-avatar"><Icon name="person" size={35} /></div><div className="profile-identity"><strong>{profileName}</strong><span>UsedOilIndia</span></div><button aria-label="Edit profile" className="profile-edit" onClick={() => { setDraftName(profileName); setEditingProfile(true) }}><Icon name="edit" size={25} /></button></section>
+
+    <div className="dashboard-heading withdrawal-heading"><h2>Withdrawal requests</h2><div className="dashboard-period"><button aria-expanded={periodOpen} onClick={() => setPeriodOpen(value => !value)}>{period}<Icon name="chevron" size={16} /></button>{periodOpen && <div className="dashboard-period-menu">{(['This month', 'Last month', 'This year'] as const).map(option => <button key={option} onClick={() => { setPeriod(option); setPeriodOpen(false) }}>{option}</button>)}</div>}</div></div>
+    <section className="withdrawal-summary"><Icon name="wallet" size={43} /><div><span>Total requested</span><strong>{totalsByPeriod[period].amount}</strong></div><div className="summary-divider"/><div className="request-count"><span>Requests</span><strong>{totalsByPeriod[period].count}</strong></div></section>
+
+    <h2 className="dashboard-subtitle">By payment method</h2>
+    <section className="method-card">{methods.map(method => <button className="method-row" key={method.name} onClick={onOpenPayments}><span className={`method-icon ${method.name.toLowerCase()}`}><Icon name={method.icon} size={32} /></span><span className="method-description"><strong>{method.name}</strong><small>{method.count} requests</small></span><strong className="method-total">{method.amount}</strong><Icon name="right" size={20} /></button>)}</section>
+
+    <div className="dashboard-heading recent-heading"><h2>Recent requests</h2><button className="view-all" onClick={onOpenPayments}>View all</button></div>
+    <section className="recent-card">{recent.map(item => <div className="recent-row" key={item.initials}><span className="recent-avatar">{item.initials}</span><span className="recent-person"><strong>{item.name}</strong><small>{item.meta}</small></span><span className="recent-total"><strong>{item.amount}</strong><small className={item.status.toLowerCase()}>{item.status}</small></span></div>)}</section>
+
+    {editingProfile && <div className="overlay modal-overlay" onClick={() => setEditingProfile(false)}><section className="job-modal profile-modal" role="dialog" aria-modal="true" aria-label="Edit profile" onClick={event => event.stopPropagation()}><button className="icon-button modal-close" aria-label="Close edit profile" onClick={() => setEditingProfile(false)}><Icon name="close" /></button><h2>Edit profile</h2><label>Display name<input value={draftName} onChange={event => setDraftName(event.target.value)} maxLength={30} /></label><button className="assign-button modal-action" onClick={() => { if (draftName.trim()) setProfileName(draftName.trim()); setEditingProfile(false) }}>Save</button></section></div>}
+  </main>
+}
+
 function App() {
-  const [activeTab, setActiveTab] = useState<'Jobs' | 'Payment'>(() => { const params = new URLSearchParams(window.location.search); return params.get('tab') === 'payment' || params.has('detail') ? 'Payment' : 'Jobs' })
+  const [activeTab, setActiveTab] = useState<'Jobs' | 'Payment' | 'Dashboard'>(() => { const params = new URLSearchParams(window.location.search); return params.get('tab') === 'payment' || params.has('detail') ? 'Payment' : params.get('tab') === 'dashboard' ? 'Dashboard' : 'Jobs' })
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(() => initialPayments.find(payment => payment.id === Number(new URLSearchParams(window.location.search).get('detail'))) ?? null)
   const [category, setCategory] = useState<Category>('Retail')
   const [filter, setFilter] = useState<StatusFilter>('All')
@@ -150,7 +189,7 @@ function App() {
   const visibleJobs = useMemo(() => jobs.filter(job => job.category === category && (filter === 'All' || job.status === filter) && (oilFilter === 'All' || job.oil === oilFilter) && (period !== 'Today' || job.time.startsWith('Today')) && `${job.id} ${job.name} ${job.location}`.toLowerCase().includes(query.trim().toLowerCase())), [category, filter, oilFilter, period, query])
 
   const chooseCategory = (next: Category) => { setCategory(next); setFilter('All'); setOilFilter('All'); setQuery('') }
-  const handleNav = (label: string) => { if (label === 'Jobs' || label === 'Payment') { setActiveTab(label); setSelectedPayment(null); setNotice(''); window.history.replaceState(null, '', label === 'Payment' ? '?tab=payment' : window.location.pathname) } else setNotice(`${label} tab is ready for your next design.`) }
+  const handleNav = (label: string) => { if (label === 'Jobs' || label === 'Payment' || label === 'Dashboard') { setActiveTab(label); setSelectedPayment(null); setNotice(''); window.history.replaceState(null, '', label === 'Jobs' ? window.location.pathname : `?tab=${label.toLowerCase()}`) } else setNotice(`${label} tab is ready for your next design.`) }
   const viewPayment = (payment: Payment) => { setSelectedPayment(payment); window.history.replaceState(null, '', `?tab=payment&detail=${payment.id}`) }
   const backToPayments = () => { setSelectedPayment(null); window.history.replaceState(null, '', '?tab=payment') }
 
@@ -161,7 +200,7 @@ function App() {
         <Logo />
         <button className="icon-button top-icon notification-button" aria-label="Notifications" onClick={() => setShowNotifications(true)}><Icon name="bell" size={25} />{activeTab === 'Payment' && <span className="notification-count">3</span>}</button>
       </div>
-      <h1>{selectedPayment ? 'Payment' : activeTab === 'Payment' ? 'Payment Requests' : 'Jobs'}</h1>
+      <h1>{selectedPayment ? 'Payment' : activeTab === 'Payment' ? 'Payment Requests' : activeTab}</h1>
       <svg className="hero-wave" viewBox="0 0 440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80c80 0 118-2 166-13 42-10 65-27 110-22 40 4 64 13 100-2 24-11 44-26 64-27v64Z" fill="#c8f8d2" opacity=".65"/><path d="M0 80c82-2 141-6 199-16 56-10 71-19 111-13 44 7 80 21 130-9v38Z" fill="#9beeea" opacity=".8"/></svg>
     </header>
 
@@ -190,7 +229,7 @@ function App() {
         <div className="job-meta"><div><Icon name="pin" size={15} /><span>{job.location}</span></div><div><Icon name="clock" size={15} /><span>{job.time}</span></div></div>
         <div className="job-footer"><div className="oil-info"><OilDrop oil={job.oil} /><strong>{job.oil} · {job.litres} L</strong></div><button className={job.status === 'Pending' ? 'assign-button' : 'details-button'} onClick={() => setSelectedJob(job)}>{job.status === 'Pending' ? 'Assign driver' : 'View details'}<Icon name="arrow" size={19} /></button></div>
       </article>) : <div className="empty-state">No {category.toLowerCase()} jobs match your search.</div>}</div>
-    </main> : selectedPayment ? <PaymentDetail payment={selectedPayment} onNotice={setNotice} /> : <PaymentPage onNotice={setNotice} onViewDetails={viewPayment} />}
+    </main> : activeTab === 'Dashboard' ? <DashboardPage onOpenPayments={() => handleNav('Payment')} /> : selectedPayment ? <PaymentDetail payment={selectedPayment} onNotice={setNotice} /> : <PaymentPage onNotice={setNotice} onViewDetails={viewPayment} />}
 
     <nav className="bottom-nav" aria-label="Main navigation">{([['Customer', 'customers'], ['Jobs', 'clipboard'], ['Dashboard', 'home'], ['Payment', 'wallet'], ['Analytics', 'chart']] as const).map(([label, icon]) => <button key={label} className={`nav-item ${label === activeTab ? 'active' : ''}`} onClick={() => handleNav(label)}><Icon name={icon} size={27} /><span>{label}</span></button>)}</nav>
 
